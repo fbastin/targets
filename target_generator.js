@@ -20,6 +20,8 @@ const I18N = {
         ft_note: "La kill zone est imprimée à sa taille réelle (échelle 100 %). La difficulté dépend de la distance de tir.",
         crop_note: "centre uniquement (échelle 100 %)",
         tile_hint: "Découpez sur les repères et assemblez",
+        reduced_title: "tir à {d} m",
+        bad_value: "Valeur invalide : {v}.\nSaisissez un nombre strictement positif.",
         actual_size: "Taille réelle — 50 m",
         custom_dist: "Personnalisée…",
         checkers_title: "Damier - 1 MOA à",
@@ -69,6 +71,8 @@ const I18N = {
         ft_note: "The kill zone is printed at true size (100% scale). Difficulty comes from the shooting distance.",
         crop_note: "center only (100% scale)",
         tile_hint: "Cut on the marks and assemble",
+        reduced_title: "shot at {d} m",
+        bad_value: "Invalid value: {v}.\nEnter a strictly positive number.",
         actual_size: "Actual Size — 50 m",
         custom_dist: "Custom…",
         checkers_title: "Checkers - 1 MOA at",
@@ -259,7 +263,13 @@ function drawRingNumbers(doc, cx, cy, diams, blackDiam, fontSize, firstValue, co
     doc.setFontSize(fontSize || 9);
     for (let k = 0; k < n; k++) {
         const value = start + k;
-        const rMid = (diams[k] / 2 + diams[k + 1] / 2) / 2; // middle of the ring
+        const rOut = diams[k] / 2, rIn = diams[k + 1] / 2, rBlack = blackDiam / 2;
+        let rMid = (rOut + rIn) / 2; // middle of the ring
+        // Zone coupée par le bord du visuel (50 m carabine : noir Ø 112,4 au milieu de la
+        // zone 3, de 106,4 à 122,4). Au milieu de la zone, le « 3 » noir tombait à cheval sur
+        // le bord et sa moitié gauche disparaissait dans le noir. On le centre dans la
+        // partie blanche, qui fait ici 5 mm — assez pour le chiffre.
+        if (rIn < rBlack && rBlack < rOut) rMid = (rBlack + rOut) / 2;
         const onBlack = (2 * rMid) <= blackDiam;
         doc.setTextColor(onBlack ? 255 : 0, onBlack ? 255 : 0, onBlack ? 255 : 0);
         const s = String(value);
@@ -851,6 +861,20 @@ function drawISSFOversize(doc, drawOne, extentW, extentH, page, mode, pageTitle,
 // Available layouts : number of targets -> [columns, rows].
 const LAYOUTS = { 1: [1, 1], 2: [1, 2], 4: [2, 2], 6: [2, 3], 9: [3, 3], 12: [3, 4] };
 
+// Saisie refusée : un message plutôt qu'un PDF faux ou une valeur de repli muette.
+// `brut` = le texte saisi, affiché tel quel : une distance en pieds convertie en mètres
+// (« −5 » devenu « −1,5 ») ne se reconnaît plus.
+function saisieBrute(id) {
+    const el = document.getElementById(id);
+    return (el && el.offsetParent !== null) ? el.value : undefined;   // champ visible seulement
+}
+
+function refuse(v, brut) {
+    const shown = (brut !== undefined && brut !== '') ? brut
+        : (v === undefined || v === null || isNaN(v)) ? '—' : fmtMeters(v);
+    alert(t('bad_value').replace('{v}', shown));
+}
+
 function generateTarget() {
     const { jsPDF } = window.jspdf;
 
@@ -867,6 +891,10 @@ function generateTarget() {
         format: fmt.slice(),
         putOnlyUsedFonts: true
     });
+    // Demande au lecteur PDF d'imprimer en taille réelle par défaut (Acrobat, et le
+    // lecteur intégré de Chrome, préréglent alors « taille réelle » au lieu de « ajuster ») :
+    // l'avertissement imprimé sur la feuille ne se lit qu'une fois la feuille sortie.
+    doc.viewerPreferences({ PrintScaling: 'None' });
     const width = doc.internal.pageSize.getWidth();
     const height = doc.internal.pageSize.getHeight();
     const page = { width, height, fmt, orientation: paperOrientation };
@@ -885,11 +913,14 @@ function generateTarget() {
         const spec = ISSF[targetType];
         let scale = 1;
         if (spec.reducible) {
-            const d = getSelectedDistanceMeters() || spec.dist;
+            // Plus de repli silencieux : « 0 » donnait la cible pleine grandeur sans le dire,
+            // et « -10 » des anneaux de diamètre négatif titrés « -20 % (tir à -10 m) ».
+            const d = getSelectedDistanceMeters();
+            if (!(d > 0)) return refuse(d, saisieBrute('customDistance'));
             scale = d / spec.dist;
         }
         pageTitle = t(spec.titleKey);
-        if (scale !== 1) pageTitle += ` — ${Math.round(scale * 100)}% (tir à ${fmtMeters(spec.dist * scale)} m)`;
+        if (scale !== 1) pageTitle += ` — ${Math.round(scale * 100)}% (${t('reduced_title').replace('{d}', fmtMeters(spec.dist * scale))})`;
 
         extentW = extentH = issfOuterDiameter(spec, scale);
         drawOne = (ox, oy) => drawISSFAt(doc, ox, oy, spec, scale);
@@ -901,6 +932,7 @@ function generateTarget() {
     } else if (SILHOUETTE[targetType]) {
         const sil = SILHOUETTE[targetType];
         const sc = getSelectedScale();
+        if (!(sc > 0)) return refuse(sc * 100, saisieBrute('silhouetteScaleCustom'));
         pageTitle = t(sil.titleKey);
         if (sc !== 1) pageTitle += ` — ${getSelectedScaleRatio() || `1:${Math.round(1 / sc)}`}`;
         extentW = sil.w * sc;
@@ -908,6 +940,7 @@ function generateTarget() {
         drawOne = (ox, oy) => sil.draw(doc, ox, oy, sc);
     } else if (targetType === 'field_target') {
         const kz = getSelectedKillZone();
+        if (!(kz > 0)) return refuse(kz, saisieBrute('killZoneCustom'));
         pageTitle = `${t('ft_title')} ${fmtMeters(kz)} mm`;
         extentW = extentH = kz + 30; // faceplate diameter
         drawOne = (ox, oy) => drawFieldTargetAt(doc, ox, oy, kz);
@@ -920,7 +953,8 @@ function generateTarget() {
         extentW = extentH = 70;
         drawOne = (ox, oy) => drawGroupingAt(doc, ox, oy);
     } else { // checkers
-        const distance = getSelectedDistanceMeters() || 100;
+        const distance = getSelectedDistanceMeters();
+        if (!(distance > 0)) return refuse(distance, saisieBrute('customDistance'));
         const size = distance * 0.2908882;
         const sizeLabel = currentLang === 'fr' ? size.toFixed(1).replace('.', ',') : size.toFixed(1);
         pageTitle = `${t('checkers_title')} ${fmtMeters(distance)} m (${sizeLabel} mm)`;
@@ -1002,7 +1036,7 @@ function getSelectedDistanceMeters() {
     const sel = document.getElementById('distance');
     if (!sel) return 50;
     if (sel.value === 'custom') {
-        const v = parseFloat(document.getElementById('customDistance').value) || 0;
+        const v = parseFloat(document.getElementById('customDistance').value);
         const factor = parseFloat(document.getElementById('customUnit').value) || 1;
         return v * factor;
     }
@@ -1014,7 +1048,7 @@ function getSelectedKillZone() {
     const sel = document.getElementById('killZone');
     if (!sel) return 40;
     if (sel.value === 'custom') {
-        return parseFloat(document.getElementById('killZoneCustom').value) || 40;
+        return parseFloat(document.getElementById('killZoneCustom').value);
     }
     return parseFloat(sel.value) || 40;
 }
@@ -1024,8 +1058,9 @@ function getSelectedScale() {
     const sel = document.getElementById('silhouetteScale');
     if (!sel) return 1;
     if (sel.value === 'custom') {
-        const v = parseFloat(document.getElementById('silhouetteScaleCustom').value) || 100;
-        return Math.max(0.05, v / 100);
+        // Ni « || 100 » ni plancher : une case vide ou « 0 » imprimait la taille réelle
+        // (neuf feuilles pour l'IPSC) sans le dire. generateTarget() refuse désormais.
+        return parseFloat(document.getElementById('silhouetteScaleCustom').value) / 100;
     }
     return parseFloat(sel.value) || 1;
 }
