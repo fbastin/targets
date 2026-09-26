@@ -78,7 +78,7 @@ const I18N = {
         checkers_title: "Checkers - 1 MOA at",
         standard_title: "Standard target (concentric rings)",
         grouping_title: "Grouping target",
-        cross_title: "Optical sighting cross (1 cm grid)",
+        cross_title: "Sight-in cross (1 cm grid)",
         scale_verif: "SCALE VERIFICATION:",
         segment_len: "This segment must measure exactly 5 cm",
         print_warn: "WARNING: PRINT AT ACTUAL SIZE (100%)",
