@@ -708,6 +708,25 @@ const SILHOUETTE = {
         }
     }};
 
+// Watermark at the bottom right. The host page may supply a logo as
+// window.TARGET_GENERATOR_LOGO = { png: <data URI>, ratio: <width / height> };
+// otherwise the site name is written in italics.
+const WATERMARK_LOGO_WIDTH = 40;   // mm
+function drawWatermark(doc, width, height) {
+    const logo = window.TARGET_GENERATOR_LOGO;
+    if (logo && logo.png && logo.ratio) {
+        const w = WATERMARK_LOGO_WIDTH, h = w / logo.ratio;
+        // Bottom edge 1 mm under the baseline of the title written at left:
+        // the logo's lettering then sits on the same line.
+        doc.addImage(logo.png, 'PNG', width - 10 - w, height - 9 - h, w, h);
+        return;
+    }
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(10);
+    doc.setTextColor(0, 0, 0);
+    doc.text("tireur.org", width - 10, height - 10, { align: "right" });
+}
+
 // Optical sighting cross : fills the whole page (1 per sheet).
 function drawCrossFull(doc, width, height) {
     const cx = width / 2, cy = height / 2;
@@ -717,11 +736,7 @@ function drawCrossFull(doc, width, height) {
     doc.setTextColor(0, 0, 0);
     doc.text(t('cross_title'), 10, height - 10);
 
-    // Add tireur.org watermark in italic at the bottom right
-    doc.setFont("helvetica", "italic");
-    doc.setFontSize(10);
-    doc.setTextColor(0, 0, 0);
-    doc.text("tireur.org", width - 10, height - 10, { align: "right" });
+    drawWatermark(doc, width, height);
 
     // Centered 1 cm grid (light gray), drawn first
     doc.setDrawColor(200, 200, 200);
@@ -1013,11 +1028,7 @@ function generateTarget() {
         doc.text(pageTitle, 10, height - 10);
     }
 
-    // Add tireur.org watermark in italic at the bottom right
-    doc.setFont("helvetica", "italic");
-    doc.setFontSize(10);
-    doc.setTextColor(0, 0, 0);
-    doc.text("tireur.org", width - 10, height - 10, { align: "right" });
+    drawWatermark(doc, width, height);
 
     doc.save(`Target_${targetType}.pdf`);
 }
