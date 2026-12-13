@@ -56,9 +56,12 @@ const I18N = {
         hp_sr1: "High Power SR-1, 200 yd réduit à 100 yd — entraînement",
         hp_sr21: "High Power SR-21, 300 yd réduit à 100 yd — entraînement",
         hp_mr31: "High Power MR-31, 600 yd réduit à 100 yd — entraînement",
-        dist_hp: "Distance de tir (cible réduite pour 100 yards) :",
-        hp_dist_100yd: "100 yards (cotes du règlement)",
-        hp_note: "Anneaux aux cotes de la règle 4.2 du règlement High Power de la NRA (édition 2025). À une autre distance, la cible est mise à l'échelle pour garder le même angle qu'à 100 yards. Cible d'entraînement : en match, seules comptent les cibles des fabricants agréés (règle 4.1).",
+        hp_sr42: "High Power SR-42, 300 yd réduit à 200 yd — entraînement",
+        hp_mr52: "High Power MR-52, 600 yd réduit à 200 yd — entraînement",
+        hp_mr63: "High Power MR-63, 600 yd réduit à 300 yd — entraînement",
+        dist_hp: "Distance de tir (cible réduite) :",
+        hp_dist_yd: "{d} yards (cotes du règlement)",
+        hp_note: "Anneaux aux cotes des règles 4.2 à 4.4 du règlement High Power de la NRA (édition 2025). À une autre distance que celle du règlement, la cible est mise à l'échelle pour garder le même angle. Cible d'entraînement : en match, seules comptent les cibles des fabricants agréés (règle 4.1).",
         sil_note_imssu: "Contours <strong>relevés sur les planches du règlement IMSSU 2025</strong>, dont le quadrillage au pouce sert de règle graduée — le règlement ne donne aucune cote chiffrée. Pleine grandeur : poule 314 × 263, cochon 544 × 342, dindon 461 × 562, bélier 791 × 651 mm. L'échelle correspond à la catégorie d'arme ; les échelles réduites (1/5, 1/10) servent à s'entraîner à courte distance. En taille réelle la silhouette dépasse l'A4 : utilisez un grand format ou la mosaïque."
     },
     en: {
@@ -113,9 +116,12 @@ const I18N = {
         hp_sr1: "High Power SR-1, 200 yd reduced to 100 yd — practice",
         hp_sr21: "High Power SR-21, 300 yd reduced to 100 yd — practice",
         hp_mr31: "High Power MR-31, 600 yd reduced to 100 yd — practice",
-        dist_hp: "Shooting distance (100-yard reduced target):",
-        hp_dist_100yd: "100 yards (rulebook dimensions)",
-        hp_note: "Rings drawn to the dimensions of rule 4.2 of the NRA High Power Rifle Rules (2025 edition). At another distance, the target is scaled to subtend the same angle as at 100 yards. A practice target: matches use only targets from licensed manufacturers (rule 4.1).",
+        hp_sr42: "High Power SR-42, 300 yd reduced to 200 yd — practice",
+        hp_mr52: "High Power MR-52, 600 yd reduced to 200 yd — practice",
+        hp_mr63: "High Power MR-63, 600 yd reduced to 300 yd — practice",
+        dist_hp: "Shooting distance (reduced target):",
+        hp_dist_yd: "{d} yards (rulebook dimensions)",
+        hp_note: "Rings drawn to the dimensions of rules 4.2 to 4.4 of the NRA High Power Rifle Rules (2025 edition). At a distance other than the rulebook's, the target is scaled to subtend the same angle. A practice target: matches use only targets from licensed manufacturers (rule 4.1).",
         sil_note_imssu: "Outlines <strong>measured off the IMSSU 2025 rulebook plates</strong>, whose one-inch grid is the only ruler available — the rules state no figures. Full scale: chicken 314 × 263, pig 544 × 342, turkey 461 × 562, ram 791 × 651 mm. The scale matches the firearm category ; reduced scales (1/5, 1/10) are meant for short-distance practice. At real size the silhouette exceeds A4: use a large format or tiling."
     }
 };
@@ -226,19 +232,23 @@ Object.keys(ISSF).forEach(key => {
     s.scoring = { type: 'decimal', rings: s.diams, inner_ten: s.innerTen > 0, first_ring_value: s.firstRingValue || 1 };
 });
 
-// High Power reduced targets for 100 yards, to the dimensions of rule 4.2 of the NRA High
-// Power Rifle Rules (revised February 2025 edition), in inches as printed there: ring
-// diameters from the 5 ring (outer edge of scoring, rule 14.4) to the 10 ring, the X ring,
-// and the aiming black (the 9, 8 and 7 rings respectively). SR-1 stands for the 200-yard
-// SR target, SR-21 for the 300-yard rapid-fire SR-3, MR-31 for the 600-yard MR-1.
+// High Power reduced targets, to the dimensions of rules 4.2 to 4.4 of the NRA High Power
+// Rifle Rules (revised February 2025 edition), in inches as printed there: ring diameters
+// from the 5 ring (outer edge of scoring, rule 14.4) to the 10 ring, the X ring, and the
+// aiming black (the outermost ring printed in black). `yards` is the distance the face is
+// made for. SR-1 stands for the 200-yard SR target; SR-21 and SR-42 for the 300-yard
+// rapid-fire SR-3; MR-31, MR-52 and MR-63 for the 600-yard MR-1.
 // Practice faces only: rule 4.1 reserves official targets to NRA-licensed printers.
-// Kept out of getTargetRegistry(): the MR-31 rings are unevenly spaced (1 inch apart in
-// diameter from the 10 to the 8 ring, 2 inches beyond), which the linear model of
-// scoreShot() cannot represent.
+// The MR rings are unevenly spaced (MR-31: 1 inch apart in diameter from the 10 to the
+// 8 ring, 2 inches beyond): they are scored ring by ring (`type: 'rings'`, scoreShot()),
+// not with the linear model of the ISSF faces.
 const HIGH_POWER_INCHES = {
-    hp_sr1:  { rings: [18.35, 15.35, 12.35, 9.35, 6.35, 3.35], x: 1.35, black: 6.35, numFont: 16 },
-    hp_sr21: { rings: [12.12, 10.12, 8.12, 6.12, 4.12, 2.12], x: 0.79, black: 6.12, numFont: 13 },
-    hp_mr31: { rings: [9.75, 7.75, 5.75, 3.75, 2.75, 1.75],   x: 0.75, black: 5.75, numFont: 10 }
+    hp_sr1:  { yards: 100, rings: [18.35, 15.35, 12.35, 9.35, 6.35, 3.35],   x: 1.35, black: 6.35,  numFont: 16 },
+    hp_sr21: { yards: 100, rings: [12.12, 10.12, 8.12, 6.12, 4.12, 2.12],    x: 0.79, black: 6.12,  numFont: 13 },
+    hp_mr31: { yards: 100, rings: [9.75, 7.75, 5.75, 3.75, 2.75, 1.75],      x: 0.75, black: 5.75,  numFont: 10 },
+    hp_sr42: { yards: 200, rings: [24.56, 20.56, 16.56, 12.56, 8.56, 4.56],  x: 1.90, black: 12.56, numFont: 16 },
+    hp_mr52: { yards: 200, rings: [19.79, 15.79, 11.79, 7.79, 5.79, 3.79],   x: 1.79, black: 11.79, numFont: 14 },
+    hp_mr63: { yards: 300, rings: [29.85, 23.85, 17.85, 11.85, 8.85, 5.85],  x: 2.85, black: 17.85, numFont: 18 }
 };
 const HIGH_POWER = {};
 Object.keys(HIGH_POWER_INCHES).forEach(key => {
@@ -251,8 +261,13 @@ Object.keys(HIGH_POWER_INCHES).forEach(key => {
         numFont: s.numFont,
         firstRingValue: 5,             // rings 5 to 9 labelled ; 10 and X unlabelled
         labelCount: 5,
-        dist: 91.44,                   // 100 yards, in metres
+        yards: s.yards,
+        dist: s.yards * 0.9144,        // in metres
         oversize: true
+    };
+    HIGH_POWER[key].scoring = {
+        type: 'rings', rings: HIGH_POWER[key].diams, inner_ten: true,
+        x_ring: HIGH_POWER[key].innerTen, first_ring_value: 5
     };
 });
 
@@ -285,12 +300,12 @@ function getReduced50m() {
     ];
 }
 
-// Distances for MOA target (checkers) : absolute size of the square.
-// Distances for the High Power reduced targets : 100 yards as in the rules, or 100 m.
-function getHighPowerDistances() {
+// Distances for a High Power reduced target : its rulebook distance in yards, or the same
+// number of metres (the target then enlarged by 1/0.9144 to keep the same angle).
+function getHighPowerDistances(spec) {
     return [
-        { v: 91.44, label: t("hp_dist_100yd"), sel: true },
-        { v: 100,   label: "100 m" }
+        { v: spec.dist,  label: t("hp_dist_yd").replace('{d}', spec.yards), sel: true },
+        { v: spec.yards, label: `${spec.yards} m` }
     ];
 }
 
@@ -299,6 +314,7 @@ function isOversizable(type) {
     return !!((ISSF[type] && ISSF[type].oversize) || HIGH_POWER[type] || SILHOUETTE[type]);
 }
 
+// Distances for MOA target (checkers) : absolute size of the square.
 function getMoaDistances() {
     return [
         { v: 25,  label: "25 m" },
@@ -1241,7 +1257,7 @@ function updateDistanceVisibility() {
         labelText = t("dist_reduced");
         noteText = t("reduced_note");
     } else if (HIGH_POWER[type]) {
-        opts = getHighPowerDistances();
+        opts = getHighPowerDistances(HIGH_POWER[type]);
         labelText = t("dist_hp");
         noteText = t("hp_note");
     } else {
@@ -1271,7 +1287,7 @@ function updateDistanceVisibility() {
 // Zone faces with a single circular hit zone (`zone_diameter_mm`, e.g. biathlon, field
 // target) score hit(1)/miss(0). Polygon zone faces (IPSC/IDPA) and ungraded faces
 // (grouping, MOA/inch grids) have no automatic score : returns null.
-function scoreShot(r_mm, scoring) {
+function scoreShot(r_mm, scoring, hole_mm) {
     if (!scoring) return null;
 
     if (scoring.type === 'decimal' || scoring.type === 'integer') {
@@ -1284,6 +1300,20 @@ function scoreShot(r_mm, scoring) {
         return (scoring.type === 'integer') ? Math.floor(capped) : Math.round(capped * 10) / 10;
     }
 
+    // Ring-by-ring scoring on the actual ring diameters (High Power faces, whose rings are
+    // not evenly spaced) : the value of the innermost ring the shot reaches, 0 outside the
+    // outermost ring (a miss, NRA rule 14.4). With `hole_mm` (the bullet diameter), a hole
+    // that merely touches a ring takes its value (rule 14.3) ; without it, the impact
+    // centre alone counts.
+    if (scoring.type === 'rings') {
+        const rings = scoring.rings;
+        const first = scoring.first_ring_value || 1;
+        const r = r_mm - (hole_mm > 0 ? hole_mm / 2 : 0);
+        let value = 0;
+        for (let k = 0; k < rings.length; k++) if (r <= rings[k] / 2) value = first + k;
+        return value;
+    }
+
     if (scoring.type === 'zones' && scoring.zone_diameter_mm) {
         return (r_mm <= scoring.zone_diameter_mm / 2) ? 1 : 0;
     }
@@ -1294,6 +1324,13 @@ function scoreShot(r_mm, scoring) {
 // Flat registry of every drawable target, exposing a TargetSpec-shaped record
 // (target_id, scoring contract, default distance, scale reference) so consumers
 // such as the carnet de tir can look up a target instead of duplicating its geometry.
+// True when a shot reaches the X ring of a ring-scored face (ties are broken on the
+// number of X, NRA rule 15.4) ; `hole_mm` as in scoreShot().
+function isXShot(r_mm, scoring, hole_mm) {
+    if (!(scoring && scoring.type === 'rings' && scoring.x_ring)) return false;
+    return r_mm - (hole_mm > 0 ? hole_mm / 2 : 0) <= scoring.x_ring / 2;
+}
+
 function getTargetRegistry() {
     const registry = [];
 
@@ -1306,6 +1343,19 @@ function getTargetRegistry() {
             scoring: s.scoring,
             distance_m_default: s.dist,
             reducible: !!s.reducible,
+            diameter_mm: s.diams[0]
+        });
+    });
+
+    Object.keys(HIGH_POWER).forEach(key => {
+        const s = HIGH_POWER[key];
+        registry.push({
+            target_id: key,
+            discipline_id: 'high_power',
+            titleKey: s.titleKey,
+            scoring: s.scoring,
+            distance_m_default: s.dist,
+            reducible: false,
             diameter_mm: s.diams[0]
         });
     });
@@ -1374,6 +1424,7 @@ if (typeof module !== 'undefined' && module.exports) {
         getReduced50m,
         getHighPowerDistances,
         isOversizable,
+        isXShot,
         getMoaDistances,
         drawRingNumbers,
         issfOuterDiameter,
@@ -1405,6 +1456,8 @@ if (typeof module !== 'undefined' && module.exports) {
     // other scripts on the page (e.g. carnet.js) can actually read window.ISSF etc.
     window.I18N = I18N;
     window.ISSF = ISSF;
+    window.HIGH_POWER = HIGH_POWER;
+    window.isXShot = isXShot;
     window.BIATHLON = BIATHLON;
     window.SILHOUETTE = SILHOUETTE;
     window.STANDARD_RINGS = STANDARD_RINGS;

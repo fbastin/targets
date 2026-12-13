@@ -6,7 +6,7 @@ A JavaScript library to dynamically generate vector PDF shooting targets (ISSF, 
 - **Vector Precision:** Targets are drawn programmatically using pure vector coordinates. No image scaling artifacts.
 - **ISSF Standards:** Accurate ring diameters, inner ten definitions, and black aiming zones for 10m Air Rifle, 10m Air Pistol, and 50m Rifle.
 - **Distance Scaling:** Automatically calculates mathematically correct reduced targets (e.g. shooting 50m targets at 25m or 10m).
-- **High Power Reduced Targets:** the three 100-yard reductions of the NRA High Power rules (SR-1, SR-21, MR-31), drawn to the ring dimensions of rule 4.2 (2025 edition) as practice faces, at 100 yards or scaled to another distance (`HIGH_POWER`).
+- **High Power Reduced Targets:** the six reductions of the NRA High Power rules (SR-1, SR-21, MR-31 for 100 yards; SR-42, MR-52 for 200; MR-63 for 300), drawn to the ring dimensions of rules 4.2 to 4.4 (2025 edition) as practice faces, at their distance or scaled to another one (`HIGH_POWER`). Scored ring by ring on the actual diameters, X counted (`scoring.type: 'rings'`, `scoreShot()`, `isXShot()`).
 - **MOA Checkers:** Generates 1-MOA checkerboard targets for optics zeroing at 25m, 50m, 100m, 200m, 300m, etc.
 
 ## Dependencies
