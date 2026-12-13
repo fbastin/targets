@@ -53,6 +53,12 @@ const I18N = {
         imssu_scale_1_10: "1/10 — air comprimé (2,54 mm)",
         sil_note_ipsc: "Cible <strong>IPSC</strong> (450 × 570 mm), tracée d’après les cotes de l’annexe B2 du règlement IPSC Handgun, édition janvier 2026 : octogone, bords supérieur et inférieur de 150 mm, pleine largeur à 190 mm de chaque extrémité, bordure non comptée de 5 mm. En taille réelle, la cible dépasse l'A4 : utilisez un grand format, la mosaïque, ou une échelle réduite.",
         sil_note_idpa: "⚠️ <strong>Silhouette d'entraînement, pas la cible officielle.</strong> Le règlement IDPA ne publie <strong>aucune dimension</strong> : sa règle 4.12.1 renvoie aux fabricants licenciés, et les cotes qui circulent chez eux ne concordent pas entre elles (18 × 30, 18¼ × 30¾, 18¾ × 30¾ pouces). Ce contour en est une approximation, volontairement non affinée — le dessin officiel est un produit sous licence. <strong>Inutilisable en match</strong>, où seule une cible officielle achetée chez un fabricant licencié est admise. En taille réelle, la cible dépasse l'A4 : utilisez un grand format, la mosaïque, ou une échelle réduite.",
+        hp_sr1: "High Power SR-1, 200 yd réduit à 100 yd — entraînement",
+        hp_sr21: "High Power SR-21, 300 yd réduit à 100 yd — entraînement",
+        hp_mr31: "High Power MR-31, 600 yd réduit à 100 yd — entraînement",
+        dist_hp: "Distance de tir (cible réduite pour 100 yards) :",
+        hp_dist_100yd: "100 yards (cotes du règlement)",
+        hp_note: "Anneaux aux cotes de la règle 4.2 du règlement High Power de la NRA (édition 2025). À une autre distance, la cible est mise à l'échelle pour garder le même angle qu'à 100 yards. Cible d'entraînement : en match, seules comptent les cibles des fabricants agréés (règle 4.1).",
         sil_note_imssu: "Contours <strong>relevés sur les planches du règlement IMSSU 2025</strong>, dont le quadrillage au pouce sert de règle graduée — le règlement ne donne aucune cote chiffrée. Pleine grandeur : poule 314 × 263, cochon 544 × 342, dindon 461 × 562, bélier 791 × 651 mm. L'échelle correspond à la catégorie d'arme ; les échelles réduites (1/5, 1/10) servent à s'entraîner à courte distance. En taille réelle la silhouette dépasse l'A4 : utilisez un grand format ou la mosaïque."
     },
     en: {
@@ -104,6 +110,12 @@ const I18N = {
         imssu_scale_1_10: "1/10 — air (2.54 mm)",
         sil_note_ipsc: "<strong>IPSC</strong> target (450 × 570 mm), drawn from the dimensions of Appendix B2 of the IPSC Handgun rules, January 2026 Edition: an octagon with 150 mm top and bottom edges, full width reached 190 mm from each end, and a 5 mm non-scoring border. At real size the target exceeds A4: use a large format, tiling, or a reduced scale.",
         sil_note_idpa: "⚠️ <strong>A practice silhouette, not the official target.</strong> The IDPA rulebook publishes <strong>no dimensions</strong>: rule 4.12.1 defers to licensed manufacturers, and the figures they quote disagree with one another (18 × 30, 18¼ × 30¾, 18¾ × 30¾ inches). This outline is an approximation, deliberately not refined — the official drawing is a licensed product. <strong>Not usable in a match</strong>, where only an official target from a licensed manufacturer is allowed. At real size the target exceeds A4: use a large format, tiling, or a reduced scale.",
+        hp_sr1: "High Power SR-1, 200 yd reduced to 100 yd — practice",
+        hp_sr21: "High Power SR-21, 300 yd reduced to 100 yd — practice",
+        hp_mr31: "High Power MR-31, 600 yd reduced to 100 yd — practice",
+        dist_hp: "Shooting distance (100-yard reduced target):",
+        hp_dist_100yd: "100 yards (rulebook dimensions)",
+        hp_note: "Rings drawn to the dimensions of rule 4.2 of the NRA High Power Rifle Rules (2025 edition). At another distance, the target is scaled to subtend the same angle as at 100 yards. A practice target: matches use only targets from licensed manufacturers (rule 4.1).",
         sil_note_imssu: "Outlines <strong>measured off the IMSSU 2025 rulebook plates</strong>, whose one-inch grid is the only ruler available — the rules state no figures. Full scale: chicken 314 × 263, pig 544 × 342, turkey 461 × 562, ram 791 × 651 mm. The scale matches the firearm category ; reduced scales (1/5, 1/10) are meant for short-distance practice. At real size the silhouette exceeds A4: use a large format or tiling."
     }
 };
@@ -214,6 +226,36 @@ Object.keys(ISSF).forEach(key => {
     s.scoring = { type: 'decimal', rings: s.diams, inner_ten: s.innerTen > 0, first_ring_value: s.firstRingValue || 1 };
 });
 
+// High Power reduced targets for 100 yards, to the dimensions of rule 4.2 of the NRA High
+// Power Rifle Rules (revised February 2025 edition), in inches as printed there: ring
+// diameters from the 5 ring (outer edge of scoring, rule 14.4) to the 10 ring, the X ring,
+// and the aiming black (the 9, 8 and 7 rings respectively). SR-1 stands for the 200-yard
+// SR target, SR-21 for the 300-yard rapid-fire SR-3, MR-31 for the 600-yard MR-1.
+// Practice faces only: rule 4.1 reserves official targets to NRA-licensed printers.
+// Kept out of getTargetRegistry(): the MR-31 rings are unevenly spaced (1 inch apart in
+// diameter from the 10 to the 8 ring, 2 inches beyond), which the linear model of
+// scoreShot() cannot represent.
+const HIGH_POWER_INCHES = {
+    hp_sr1:  { rings: [18.35, 15.35, 12.35, 9.35, 6.35, 3.35], x: 1.35, black: 6.35, numFont: 16 },
+    hp_sr21: { rings: [12.12, 10.12, 8.12, 6.12, 4.12, 2.12], x: 0.79, black: 6.12, numFont: 13 },
+    hp_mr31: { rings: [9.75, 7.75, 5.75, 3.75, 2.75, 1.75],   x: 0.75, black: 5.75, numFont: 10 }
+};
+const HIGH_POWER = {};
+Object.keys(HIGH_POWER_INCHES).forEach(key => {
+    const s = HIGH_POWER_INCHES[key];
+    HIGH_POWER[key] = {
+        titleKey: key,
+        diams: s.rings.map(d => d * 25.4),
+        black: s.black * 25.4,
+        innerTen: s.x * 25.4,          // X ring, drawn like the ISSF inner ten
+        numFont: s.numFont,
+        firstRingValue: 5,             // rings 5 to 9 labelled ; 10 and X unlabelled
+        labelCount: 5,
+        dist: 91.44,                   // 100 yards, in metres
+        oversize: true
+    };
+});
+
 // Paper sizes as [short side, long side] in mm. Orientation is applied by jsPDF.
 const PAPER = {
     a4:      [210, 297],
@@ -244,6 +286,19 @@ function getReduced50m() {
 }
 
 // Distances for MOA target (checkers) : absolute size of the square.
+// Distances for the High Power reduced targets : 100 yards as in the rules, or 100 m.
+function getHighPowerDistances() {
+    return [
+        { v: 91.44, label: t("hp_dist_100yd"), sel: true },
+        { v: 100,   label: "100 m" }
+    ];
+}
+
+// A target that may be printed at true scale over several sheets, or center-cropped.
+function isOversizable(type) {
+    return !!((ISSF[type] && ISSF[type].oversize) || HIGH_POWER[type] || SILHOUETTE[type]);
+}
+
 function getMoaDistances() {
     return [
         { v: 25,  label: "25 m" },
@@ -939,6 +994,15 @@ function generateTarget() {
 
         extentW = extentH = issfOuterDiameter(spec, scale);
         drawOne = (ox, oy) => drawISSFAt(doc, ox, oy, spec, scale);
+    } else if (HIGH_POWER[targetType]) {
+        const spec = HIGH_POWER[targetType];
+        const d = getSelectedDistanceMeters();
+        if (!(d > 0)) return refuse(d, saisieBrute('customDistance'));
+        const scale = d / spec.dist;
+        pageTitle = t(spec.titleKey);
+        if (scale !== 1) pageTitle += ` — ${Math.round(scale * 100)}% (${t('reduced_title').replace('{d}', fmtMeters(d))})`;
+        extentW = extentH = issfOuterDiameter(spec, scale);
+        drawOne = (ox, oy) => drawISSFAt(doc, ox, oy, spec, scale);
     } else if (BIATHLON[targetType]) {
         const cfg = BIATHLON[targetType];
         pageTitle = t(targetType);
@@ -1003,8 +1067,7 @@ function generateTarget() {
     if (extentW + 2 > cellW || extentH + 2 > cellH) {
         // Target too big for the sheet. Oversize-capable targets (e.g. 25/50/300 m, IPSC/IDPA at
         // full scale) can still be produced at true scale across several sheets, or center-cropped.
-        const oversizable = (ISSF[targetType] && ISSF[targetType].oversize) || SILHOUETTE[targetType];
-        if (perPage === 1 && oversizable) {
+        if (perPage === 1 && isOversizable(targetType)) {
             drawISSFOversize(doc, drawOne, extentW, extentH, page, oversizeMode, pageTitle, targetType);
             return;
         }
@@ -1151,8 +1214,7 @@ function updateDistanceVisibility() {
 
     // Oversize options matter for big targets that may exceed the sheet (25/50/300 m, silhouettes).
     if (oversizeGroup) {
-        const oversizable = (ISSF[type] && ISSF[type].oversize) || SILHOUETTE[type];
-        oversizeGroup.style.display = oversizable ? 'block' : 'none';
+        oversizeGroup.style.display = isOversizable(type) ? 'block' : 'none';
     }
 
     // Scale selector only for silhouette targets (IPSC/IDPA reconstructions, IMSSU animals).
@@ -1178,6 +1240,10 @@ function updateDistanceVisibility() {
         opts = getReduced50m();
         labelText = t("dist_reduced");
         noteText = t("reduced_note");
+    } else if (HIGH_POWER[type]) {
+        opts = getHighPowerDistances();
+        labelText = t("dist_hp");
+        noteText = t("hp_note");
     } else {
         if (group) group.style.display = 'none';
         return;
@@ -1302,9 +1368,12 @@ if (typeof module !== 'undefined' && module.exports) {
         I18N,
         setTargetLanguage,
         ISSF,
+        HIGH_POWER,
         PAPER,
         drawISSFOversize,
         getReduced50m,
+        getHighPowerDistances,
+        isOversizable,
         getMoaDistances,
         drawRingNumbers,
         issfOuterDiameter,
